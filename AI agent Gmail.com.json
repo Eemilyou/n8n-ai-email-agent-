@@ -1,0 +1,389 @@
+{
+  "name": "AI agent Gmail.com",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        80
+      ],
+      "id": "576077e9-50bf-41e8-bab8-66701ece1774",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "KCCMGv3dG2jw7c59",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer gsk_YOUR_GROQ_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Ти класифікатор листів. Відповідай ТІЛЬКИ одним словом: питання / скарга / замовлення / спам / інше\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ $json.snippet }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        80
+      ],
+      "id": "76df30b3-4dd8-4b76-83f9-7d750a1ac1f9",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.choices[0].message.content }}",
+                    "rightValue": "питання",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "5816bbb6-2f77-4a14-b394-20ca2c0c1d85"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edf8027f-b307-486a-9694-d1a33b5efd00",
+                    "leftValue": "={{ $json.choices[0].message.content }}",
+                    "rightValue": "скарга",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0a4c66db-352c-4496-bab0-9edc3974fdb6",
+                    "leftValue": "={{ $json.choices[0].message.content }}",
+                    "rightValue": "замовлення",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        64
+      ],
+      "id": "f025c51d-150d-4218-8649-d5f93ecffba0",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer gsk_YOUR_GROQ_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Ти ввічливий асистент. Пиши відповіді на листи українською мовою, коротко і по суті.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ $('Gmail Trigger').item.json.snippet }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        -112
+      ],
+      "id": "37c897e9-5eab-46ba-8d49-b63f0a6b4ac7",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer gsk_YOUR_GROQ_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Ти ввічливий асистент. Пиши відповіді на листи українською мовою, коротко і по суті.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ $('Gmail Trigger').item.json.snippet }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        80
+      ],
+      "id": "cc31c9ac-a6ac-4728-94c2-e0bfed7cd00b",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer gsk_YOUR_GROQ_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Ти ввічливий асистент. Пиши відповіді на листи українською мовою, коротко і по суті.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ $('Gmail Trigger').item.json.snippet }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        272
+      ],
+      "id": "48147be7-6402-4930-9362-3d444836bf82",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=={{ 'Re: ' + $('Gmail Trigger').item.json.subject }}",
+        "message": "=={{ $('HTTP Request1').item.json.choices[0].message.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "b2c245ea-657c-4b4b-8546-1179b3a1f073",
+      "name": "Create a draft",
+      "webhookId": "eb1ca6f3-8c5e-4fba-862d-9131f735672e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "KCCMGv3dG2jw7c59",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=={{ 'Re: ' + $('Gmail Trigger').item.json.subject }}",
+        "message": "=$('HTTP Request2').item.json.choices[0].message.content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        80
+      ],
+      "id": "f03a8bc5-de77-4eaa-aa8a-d1d50afb0f84",
+      "name": "Create a draft1",
+      "webhookId": "eb1ca6f3-8c5e-4fba-862d-9131f735672e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "KCCMGv3dG2jw7c59",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=={{ 'Re: ' + $('Gmail Trigger').item.json.subject }}",
+        "message": "=$('HTTP Request3').item.json.choices[0].message.content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        272
+      ],
+      "id": "30748711-460b-4da7-9cb5-bc3928d3f0cb",
+      "name": "Create a draft2",
+      "webhookId": "eb1ca6f3-8c5e-4fba-862d-9131f735672e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "KCCMGv3dG2jw7c59",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Create a draft1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Create a draft2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b3e831fe-f0e6-4c70-be6d-0909c67d4ca7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d7ca37716c5b237add07422b80ebe88cde397c8da171a0ac6a93f6cf4d60da00"
+  },
+  "id": "3WLD3CyjQ7ccrnM0",
+  "tags": []
+}
